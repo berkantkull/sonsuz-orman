@@ -83,47 +83,91 @@ export function isPassable(x, y) {
 }
 
 // --- Görsel katman ---
-// Deterministik varyant: aynı hücre her zaman aynı görünür.
+// Deterministik: aynı hücre her zaman aynı görünür. Arka plan rengi gürültüyle
+// kademeli değişir (doğal doku); glif renkleri küçük sabit paletlerden seçilir
+// ki glif önbelleği şişmesin.
 
-const GRASS_BG = ['#0f1d0d', '#12210e', '#0d190c'];
-const GRASS_FG = ['#2b4a23', '#33552a', '#243f1e'];
-const TREE_FG = ['#2e8f3e', '#43a84f', '#5cbf62'];
-const WATER_BG = ['#0f3050', '#123a5c'];
-const TREE_BG = '#0d2412';
+const hexc = (c) => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+const GRASS_DARK = [20, 38, 16], GRASS_LIGHT = [40, 62, 26];
+const PATH_DARK = [52, 40, 26], PATH_LIGHT = [74, 58, 36];
+const FLOWERS = ['#f0d45a', '#e8708e', '#f2f2f2', '#a48aef'];
+
+// Suyun kıyıya uzaklığı (0 = kıyı, 3 = derin) — renk derinliği için
+function waterDepth(x, y) {
+  for (let r = 1; r <= 3; r++) {
+    for (let d = -r; d <= r; d++) {
+      if (getTile(x + d, y - r) !== T.WATER || getTile(x + d, y + r) !== T.WATER ||
+          getTile(x - r, y + d) !== T.WATER || getTile(x + r, y + d) !== T.WATER) return r - 1;
+    }
+  }
+  return 3;
+}
+
+function grassBg(x, y, h) {
+  const n = fbm(x * 0.07, y * 0.07, CONFIG.WORLD_SEED ^ 0x9E21, 3);
+  const c = mixc(GRASS_DARK, GRASS_LIGHT, Math.max(0, Math.min(1, (n - 0.3) * 2.2)));
+  const j = (h - 0.5) * 6;   // hücre başına hafif titreşim — düz dolgu hissini kırar
+  return hexc([c[0] + j, c[1] + j, c[2] + j * 0.5]);
+}
 
 export function tileVisual(x, y, base) {
   const h = hash2(x, y, CONFIG.WORLD_SEED ^ 0x0DDB);
+  const h2 = hash2(x, y, CONFIG.WORLD_SEED ^ 0x51A7);
 
-  if (base === T.GRASS || base === T.TALL) {
-    const shade = fbm(x * 0.11, y * 0.11, CONFIG.WORLD_SEED ^ 0x9E21, 2);
-    const v = shade < 0.42 ? 0 : shade > 0.62 ? 2 : 1;
-    if (base === T.TALL) return { ch: '"', fg: '#3f8f3a', bg: GRASS_BG[v] };
-    if (h < 0.10) return { ch: ',', fg: GRASS_FG[v], bg: GRASS_BG[v] };
-    if (h < 0.17) return { ch: '\'', fg: GRASS_FG[v], bg: GRASS_BG[v] };
-    return { ch: '', fg: GRASS_FG[v], bg: GRASS_BG[v] };
+  if (base === T.GRASS) {
+    const bg = grassBg(x, y, h);
+    if (h2 < 0.012) return { ch: '*', fg: FLOWERS[Math.floor(h * 4)], bg };            // çiçek
+    if (h < 0.12) return { ch: ',', fg: '#3c5f2c', bg };
+    if (h < 0.20) return { ch: '\'', fg: '#46693a', bg };
+    if (h < 0.24) return { ch: '.', fg: '#3c5f2c', bg };
+    return { ch: '', fg: '#3c5f2c', bg };
+  }
+
+  if (base === T.TALL) {
+    return { ch: h < 0.7 ? '"' : ',', fg: h2 < 0.5 ? '#5a9a42' : '#4c8a38', bg: grassBg(x, y, h) };
   }
 
   if (base === T.TREE) {
-    return { ch: h < 0.5 ? '♠' : '♣', fg: TREE_FG[Math.floor(h * 6) % 3], bg: TREE_BG };
+    // Sık ormanın içi koyu kanopi, kenarı parlak yapraklar — derinlik hissi
+    let n = 0;
+    if (getTile(x + 1, y) === T.TREE) n++;
+    if (getTile(x - 1, y) === T.TREE) n++;
+    if (getTile(x, y + 1) === T.TREE) n++;
+    if (getTile(x, y - 1) === T.TREE) n++;
+    const ch = h < 0.55 ? '♣' : '♠';
+    if (h2 < 0.05) return { ch, fg: '#b0a83a', bg: '#1e2a10' };                        // sonbahar ağacı
+    if (n === 4) return { ch, fg: h2 < 0.5 ? '#245a2a' : '#2a6630', bg: hexc([9 + h * 6, 24 + h * 8, 11]) };
+    if (n >= 2) return { ch, fg: '#3a8a40', bg: hexc([13 + h * 5, 32 + h * 8, 14]) };
+    return { ch, fg: '#55b85a', bg: hexc([18, 40 + h * 8, 18]) };                        // tek başına ağaç
   }
 
   if (base === T.WATER) {
-    // Kıyı köpüğü: kara komşusu olan su hücresi
-    const shore = classify(x + 1, y) !== T.WATER || classify(x - 1, y) !== T.WATER ||
-                  classify(x, y + 1) !== T.WATER || classify(x, y - 1) !== T.WATER;
-    if (shore) return { ch: '≈', fg: '#8fd0ea', bg: '#1b4a6e' };
-    if (h < 0.10) return { ch: '≈', fg: '#4a86b8', bg: WATER_BG[Math.floor(h * 10) % 2] };
-    return { ch: '', fg: '#4a86b8', bg: WATER_BG[Math.floor(h * 10) % 2] };
+    const d = waterDepth(x, y);
+    const bgs = ['#2c6688', '#1f5276', '#174264', '#11344f'];
+    const bg = bgs[d];
+    if (d === 0) return { ch: h < 0.45 ? '≈' : '~', fg: '#a8dcf0', bg };                 // kıyı köpüğü
+    if (h < 0.16) return { ch: '~', fg: d >= 2 ? '#3a74a0' : '#5592bd', bg };
+    return { ch: '', fg: '#5592bd', bg };
   }
 
   if (base === T.ROCK) {
-    return { ch: '▲', fg: h < 0.4 ? '#9aa2aa' : '#848d95', bg: '#20262b' };
+    return { ch: h < 0.6 ? '▲' : '●', fg: h2 < 0.5 ? '#a8b0b8' : '#8e979f', bg: '#262c30' };
   }
 
-  // PATH
-  if (h < 0.30) return { ch: '·', fg: '#6b543a', bg: '#292014' };
-  if (h < 0.36) return { ch: ',', fg: '#5a452c', bg: '#292014' };
-  return { ch: '', fg: '#6b543a', bg: '#292014' };
+  // PATH — toprak yol, renk dalgalanması + çakıllar
+  const n = fbm(x * 0.15, y * 0.15, CONFIG.WORLD_SEED ^ 0x7A7, 2);
+  const bg = hexc(mixc(PATH_DARK, PATH_LIGHT, n));
+  if (h < 0.22) return { ch: '·', fg: '#8a7250', bg };
+  if (h < 0.28) return { ch: '.', fg: '#7a6444', bg };
+  return { ch: '', fg: '#8a7250', bg };
+}
+
+// Işık/görüş hesabı için: bu hücre görüşü keser mi?
+export function blocksSight(x, y) {
+  const t = getTile(x, y);
+  return t === T.TREE || t === T.ROCK;
 }
 
 // Kameradan çok uzak chunk'ları at (yeniden üretim ucuz, deterministik).

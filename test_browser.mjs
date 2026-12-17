@@ -11,7 +11,8 @@ function makeCtx() {
     get(t, k) {
       if (k === 'measureText') return () => ({ width: 9.6 });
       if (k === 'canvas') return { width: 300, height: 150 };
-      if (k === 'createLinearGradient') return () => ({ addColorStop() {} });
+      if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => ({ addColorStop() {} });
+      if (k === 'createImageData') return (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) });
       if (!(k in t)) t[k] = () => undefined;
       return t[k];
     },

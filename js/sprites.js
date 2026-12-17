@@ -170,6 +170,33 @@ export const PORTRAIT = {
   timings: { idle: 400, walk: 130, attack: 80 },
 };
 
+// --- Haritadaki şövalye figürü (sağa bakar; sola giderken aynalanır) ---
+// Sorguç + miğfer + gövde, solda kalkan, sağda kılıç. anchorX: mantıksal
+// hücreye denk gelen sütun (gövde).
+
+const K = { helm: '#dfe6ee', blade: '#eef6ff', gold: '#ffcc44' };
+
+export function knightSprite(look, attacking) {
+  if (attacking) {
+    return {
+      w: 4, h: 3, anchorX: 1,
+      rows: [' ▲  ', ' Θ  ', '▐█═>'],
+      colors: [[null, look.plume, null, null], [null, K.helm, null, null],
+        [look.shield, look.tabard, K.blade, K.blade]],
+    };
+  }
+  return {
+    w: 3, h: 3, anchorX: 1,
+    rows: [' ▲│', ' Θ│', '▐█┼'],
+    colors: [[null, look.plume, K.blade], [null, K.helm, K.blade], [look.shield, look.tabard, K.gold]],
+  };
+}
+
+export const KNIGHT_LOOKS = {
+  player: { plume: '#e04040', tabard: '#f0c445', shield: '#c83c3c' },
+  npc: { plume: '#5ad2ee', tabard: '#3aa6c8', shield: '#2d6fa8' },
+};
+
 // --- Ekran sanatı (DOM <pre> içinde gösterilir) ---
 
 export const START_LOGO = [

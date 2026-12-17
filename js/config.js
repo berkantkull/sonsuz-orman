@@ -4,9 +4,20 @@ export const CONFIG = {
   CHUNK: 32,
 
   // Görünür grid, viewport'tan otomatik hesaplanır (hücre boyutuna göre)
-  GRID: { minCols: 40, maxCols: 100, minRows: 16, maxRows: 40 },
+  GRID: { minCols: 36, maxCols: 140, minRows: 14, maxRows: 50 },
 
-  FONT_SIZE: 16,
+  FONT_SIZE: 20,
+
+  // Işık: ormanın genel loşluğu + şövalyenin meşalesi. Ağaç/kaya görüşü keser.
+  LIGHT: {
+    ambient: 0.46,        // meşale ulaşmayan yerlerin parlaklığı (0-1)
+    hiddenMult: 0.75,     // görüş dışı (ağaç arkası) hücrelerde ambient çarpanı
+    torchR: 12,           // meşale yarıçapı (hücre)
+    torch: 0.85,          // meşale gücü
+    npcR: 5,              // diğer şövalyelerin meşale yarıçapı
+    npc: 0.45,
+    maxDark: 0.90,        // en karanlık noktadaki örtü opaklığı
+  },
   FONT_STACK: '"Cascadia Mono", Consolas, Menlo, "DejaVu Sans Mono", "Courier New", monospace',
   PORTRAIT_FONT_SIZE: 13,
 

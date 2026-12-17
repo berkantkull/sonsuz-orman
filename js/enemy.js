@@ -11,48 +11,38 @@ export const ENEMY_TYPES = {
   troll:  { name: 'Troll',  glyph: 'T', color: '#ff5040', hp: 60, dmg: 8, xp: 50, speed: 2.0, elite: true },
 };
 
-// Çok karakterli ASCII sprite'lar — satır satır diziler + karakter başına renk.
-// Çizimde alt satır entity hücresine gelecek şekilde yerleştirilir.
-// plate: sprite altına çizilen opak zemin rengi — terrain'den keskin ayrım için.
+// Çok karakterli ASCII sprite'lar (sağa bakar; sola giderken aynalanır).
+// rows: karakterler, colors: ön plan, bgs: hücre arka planı (null = şeffaf).
+// Alt satır entity hücresine oturur. Gözler kırmızı glif + koyu zemin = "parlayan göz".
+const G = '#9bd43c', GD = '#5f8f24', EYE = '#ff3a2a', EYEBG = '#1a0a06';
+const W = '#d6d9dd', WD = '#9aa0a8';
+const S = '#e65cf0', SD = '#9a2ea6';
+const TR = '#7aa84a', TRD = '#4f7a2e';
+
 export const ENEMY_SPRITES = {
   goblin: {
-    w: 3, h: 3,
-    rows: ['^,^', '<o>', '/ \\'],
-    colors: [
-      ['#b8e83e', '#9cd02e', '#b8e83e'],
-      ['#d3ff5e', '#1c260c', '#d3ff5e'],
-      ['#b8e83e', '#0d1a06', '#b8e83e'],
-    ],
-    plate: 'rgba(24, 44, 8, 0.85)',
+    w: 3, h: 2,
+    rows: ['<ö>', '/█\\'],
+    colors: [[G, EYE, G], [GD, G, GD]],
+    bgs: [[null, EYEBG, null], [null, null, null]],
   },
   wolf: {
-    w: 4, h: 3,
-    rows: [' ,. ', '<o==', ' || '],
-    colors: [
-      ['#e8e8e8', '#ffffff', '#e8e8e8', '#d0d0d0'],
-      ['#ffffff', '#c02020', '#ececec', '#e0e0e0'],
-      ['#d0d0d0', '#a8a8a8', '#a8a8a8', '#d0d0d0'],
-    ],
-    plate: 'rgba(36, 40, 46, 0.85)',
+    w: 6, h: 2,
+    rows: ['~▄▄▄▄▲', ' ▌ ▌ö►'],
+    colors: [[WD, W, W, W, W, W], [null, WD, null, WD, EYE, W]],
+    bgs: [[null, null, null, null, null, null], [null, null, null, null, WD, null]],
   },
   slime: {
-    w: 3, h: 2,
-    rows: [' _ ', '(*)'],
-    colors: [
-      ['#f56bff', '#e040e8', '#f56bff'],
-      ['#e040e8', '#ffe0ff', '#e040e8'],
-    ],
-    plate: 'rgba(48, 8, 52, 0.85)',
+    w: 4, h: 2,
+    rows: [' ▄▄ ', '▐°°▌'],
+    colors: [[null, S, S, null], [S, '#ffffff', '#ffffff', S]],
+    bgs: [[null, null, null, null], [null, SD, SD, null]],
   },
   troll: {
     w: 5, h: 3,
-    rows: [' ,^, ', '[o o]', '/###\\'],
-    colors: [
-      ['#4a8a2a', '#6fbf30', '#4a8a2a', '#6fbf30', '#4a8a2a'],
-      ['#7dc93f', '#ff3020', '#7dc93f', '#ff3020', '#7dc93f'],
-      ['#6fbf30', '#5aa824', '#5aa824', '#5aa824', '#6fbf30'],
-    ],
-    plate: 'rgba(48, 26, 8, 0.85)',
+    rows: [' ▐ö▌ ', '▄███▄', ' █ █ '],
+    colors: [[null, TR, EYE, TR, null], [TRD, TR, TR, TR, TRD], [null, TRD, null, TRD, null]],
+    bgs: [[null, null, TRD, null, null], [null, null, null, null, null], [null, null, null, null, null]],
   },
 };
 
@@ -70,7 +60,6 @@ export function makeEnemy(typeKey, x, y, level) {
   e.xpValue = t.xp;
   e.speed = t.speed;
   e.elite = !!t.elite;
-  e.glyphBg = 'rgba(8, 12, 6, 0.42)';   // terrain üstünde okunabilirlik zeminı
   e.homeX = x;
   e.homeY = y;
   e.state = 'idle';
@@ -127,6 +116,7 @@ export function updateEnemy(e, state, dt) {
     case 'attack':
       if (dist > 1 || p.hp <= 0) { e.state = dist <= CONFIG.ENEMY.aggroR && p.hp > 0 ? 'chase' : 'return'; break; }
       e.facing = [Math.sign(dx) || 1, Math.sign(dy)];
+      if (dx !== 0) e.faceX = Math.sign(dx);   // saldırırken oyuncuya döner
       if (e.atkCd <= 0) {
         e.atkCd = CONFIG.ENEMY.atkCd;
         state.hurtPlayer(e);

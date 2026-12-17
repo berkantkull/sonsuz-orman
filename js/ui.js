@@ -335,7 +335,7 @@ export class UI {
       cv.width = Math.round(150 * dpr);
       cv.height = Math.round(150 * dpr);
     }
-    const px = size / cv.width;
+    const px = cv.width / size;   // hücre başına piksel
     ctx.fillStyle = '#060a06';
     ctx.fillRect(0, 0, cv.width, cv.height);
 
@@ -343,13 +343,13 @@ export class UI {
     const half = size / 2;
     const CH = CONFIG.CHUNK;
     const pcx = Math.floor(p.px / CH), pcy = Math.floor(p.py / CH);
-    for (let cy = pcy - 2; cy <= pcy + 2; cy++) {
-      for (let cx = pcx - 2; cx <= pcx + 2; cx++) {
-        const ch = ensureChunk(cx, cy);
-        const cc = renderer.chunkCanvas(ch);
+    ctx.imageSmoothingEnabled = false;
+    for (let cy = pcy - 3; cy <= pcy + 3; cy++) {
+      for (let cx = pcx - 3; cx <= pcx + 3; cx++) {
         const dx = (cx * CH - p.px + half) * px;
         const dy = (cy * CH - p.py + half) * px;
-        ctx.drawImage(cc, dx, dy, CH * px, CH * px);
+        if (dx > cv.width || dy > cv.height || dx + CH * px < 0 || dy + CH * px < 0) continue;
+        ctx.drawImage(this.miniChunk(ensureChunk(cx, cy)), dx, dy, CH * px, CH * px);
       }
     }
     const dot = (x, y, color, s) => {
@@ -359,12 +359,33 @@ export class UI {
       ctx.fillRect(mx - s / 2, my - s / 2, s, s);
     };
     for (const e of state.enemies) {
-      if (e.hp > 0) dot(e.px, e.py, e.elite ? '#ff6347' : '#b04030', 2.5 * dpr);
+      if (e.hp > 0) dot(e.px, e.py, e.elite ? '#ff6347' : '#e04a3a', 3 * dpr);
     }
     for (const n of state.npcs) {
-      if (n.visible) dot(n.px, n.py, '#4ee6e6', 2.5 * dpr);
+      if (n.visible) dot(n.px, n.py, '#4ee6e6', 3 * dpr);
     }
-    dot(p.px, p.py, '#ffd75e', 4 * dpr);
+    dot(p.px, p.py, '#000', 7 * dpr);
+    dot(p.px, p.py, '#ffd75e', 5 * dpr);
+  }
+
+  // Mini harita için parça başına hücre=1 piksel görüntü; renkler haritadakinden
+  // daha parlak (küçük boyutta koyu tonlar seçilemiyor).
+  miniChunk(ch) {
+    if (ch.mini) return ch.mini;
+    const CH = CONFIG.CHUNK;
+    const cv = document.createElement('canvas');
+    cv.width = CH;
+    cv.height = CH;
+    const c = cv.getContext('2d');
+    const colors = ['#2f5a26', '#3e7032', '#1f6a2a', '#2f6fa0', '#8a9096', '#7a6040'];
+    for (let y = 0; y < CH; y++) {
+      for (let x = 0; x < CH; x++) {
+        c.fillStyle = colors[ch.tiles[y * CH + x]];
+        c.fillRect(x, y, 1, 1);
+      }
+    }
+    ch.mini = cv;
+    return cv;
   }
 }
 

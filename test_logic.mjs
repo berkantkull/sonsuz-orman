@@ -45,7 +45,8 @@ for (const [k, sp] of Object.entries(ENEMY_SPRITES)) {
     assert.strictEqual(row.length, sp.w, `${k} satır ${i} genişliği`);
     assert.strictEqual(sp.colors[i].length, sp.w, `${k} renk ${i} genişliği`);
   });
-  assert.ok(typeof sp.plate === 'string', `${k} plaka rengi tanımlı`);
+  assert.strictEqual(sp.bgs.length, sp.h, `${k} arka plan satır sayısı`);
+  sp.bgs.forEach((row, i) => assert.strictEqual(row.length, sp.w, `${k} arka plan ${i} genişliği`));
 }
 console.log('entities/enemy OK');
 

@@ -15,7 +15,7 @@ export function makeEntity(kind, x, y, glyph, color) {
     x, y,                       // mantıksal grid hücresi
     px: x, py: y,               // render konumu (float, interpolasyonlu)
     fromX: x, fromY: y, moveT: 1, moveDur: 0.2, speed: 3,
-    facing: [0, 1],
+    facing: [0, 1], faceX: 1,
     hp: 1, maxHp: 1, level: 1,
     lastHitT: -99,
   };
@@ -24,6 +24,7 @@ export function makeEntity(kind, x, y, glyph, color) {
 // Hedef hücreye adım dener; engel/işgal varsa sadece yönü günceller.
 export function tryMove(e, dx, dy, occupied) {
   e.facing = [dx, dy];
+  if (dx !== 0) e.faceX = dx;   // sprite aynalama için son yatay yön
   if (e.moveT < 1) return false;
   const nx = e.x + dx, ny = e.y + dy;
   if (!isPassable(nx, ny)) return false;

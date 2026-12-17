@@ -39,7 +39,7 @@ html, body {
   background: repeating-linear-gradient(
     to bottom,
     transparent 0px, transparent 2px,
-    rgba(0, 0, 0, 0.14) 3px, rgba(0, 0, 0, 0.14) 4px
+    rgba(0, 0, 0, 0.06) 3px, rgba(0, 0, 0, 0.06) 4px
   );
   z-index: 50;
 }
